@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seen but Not Avoided (Do Video World Models Brake?)</title>
+<meta name="description" content="A counterfactual hazard test for video world models: put a pedestrian in the ego lane and measure whether the generated car slows down.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f6f2;--card:#ffffff;--ink:#1d1f24;--muted:#5b616e;--line:#e2e0d8;--accent:#c2410c;--accent2:#1d4ed8;--good:#15803d;--bad:#b91c1c}
+@media (prefers-color-scheme:dark){:root{--bg:#121417;--card:#1b1e23;--ink:#e9e7e1;--muted:#a3a8b3;--line:#2c3038;--accent:#fb923c;--accent2:#93c5fd;--good:#4ade80;--bad:#f87171}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif}
+.wrap{max-width:1060px;margin:0 auto;padding:0 16px}
+header{padding:64px 0 32px;border-bottom:1px solid var(--line)}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.2}
+h1{font-size:clamp(34px,6vw,56px);margin:0 0 12px}
+h2{font-size:28px;margin:56px 0 12px}
+h3{font-size:19px;margin:24px 0 8px}
+.lede{font-size:19px;color:var(--muted);max-width:760px}
+.meta{color:var(--muted);font-size:14px;margin-top:16px}
+nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:5}
+nav .wrap{display:flex;gap:18px;overflow-x:auto;padding:10px 16px;font-size:14px;white-space:nowrap}
+nav a{color:var(--muted);text-decoration:none}nav a:hover{color:var(--accent)}
+.tldr{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);padding:18px 22px;border-radius:8px;margin-top:28px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+figure video,figure img{width:100%;display:block;background:#000}
+figcaption{padding:8px 12px;font-size:13px;color:var(--muted)}
+figcaption b{color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:20px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.stat .n{font-family:"Space Grotesk";font-size:30px;font-weight:700;color:var(--accent)}
+.stat .l{font-size:13px;color:var(--muted)}
+.tbl{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:600;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+tr:last-child td{border-bottom:none}
+td.num{font-variant-numeric:tabular-nums}
+.pos{color:var(--good);font-weight:600}.neg{color:var(--bad);font-weight:600}
+.note{font-size:13px;color:var(--muted);margin-top:8px}
+ol.steps{padding-left:20px}ol.steps li{margin:6px 0}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted);margin-right:6px}
+footer{margin:72px 0 0;padding:28px 0 48px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+a{color:var(--accent2)}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="pill">KAIST AI.899 Visual Content Creation with Generative Models · Fall 2026</div>
+  <h1>Seen but Not Avoided</h1>
+  <p class="lede" style="font-size:1.25em;margin-top:-4px"><b>A Counterfactual Hazard Test for Video World Models</b> (Do video world models brake?)</p>
+  <p class="lede">Video generators are used as driving simulators. We put a pedestrian in the ego lane of a real dashcam frame and measure whether the generated car slows down, compared with the same pedestrian on the sidewalk.</p>
+  <p class="meta">Satyam Mishra · KAIST · Instructor (Lecturer): Prof. Dr. Seungwook Kim · <a href="https://github.com/satyamcser/seen-not-avoided/tree/main/code">Code</a> · <a href="slides/AI899_final_talk_Satyam_Mishra.pdf">Slides (PDF)</a> · <a href="slides/AI899_final_talk_Satyam_Mishra.pptx">Slides (PPTX, with videos)</a></p>
+  <div class="tldr"><b>Seen, but not avoided.</b> Five frozen image-to-video models ease off by ~10–20% for an in-lane pedestrian, but none brakes, and the pedestrian often simply vanishes. Inside LTX-Video, “in my lane” is linearly readable. A training-free, lane-gated <i>persistence</i> guidance stops the pedestrian vanishing (42% → 0%) but still doesn’t make the car brake.</div>
+</div></header>
+<nav><div class="wrap">
+  <a href="#demo">Demo</a><a href="#method">Method</a><a href="#q1">Q1 Slow down?</a><a href="#q2">Q2 Braking?</a><a href="#phase2">Phase 2</a><a href="#q3">Q3 Inside</a><a href="#q4">Q4 Fix</a><a href="#limits">Limits</a><a href="slides/AI899_final_talk_Satyam_Mishra.pdf">Slides</a><a href="https://github.com/satyamcser/seen-not-avoided/tree/main/code">Code</a>
+</div></nav>
+<main class="wrap">
+
+<section id="demo">
+<h2>Same frame, six different futures</h2>
+<p>One nuScenes frame (Boston), pedestrian pasted in the ego lane, continued by six models. Top row: U-Net diffusion (SVD-XT, Vista, GEM). Bottom row: diffusion transformers (LTX-Video, Cosmos-Predict2, Wan2.2).</p>
+<figure><video src="assets/demo__models_grid__scene-0655_008__inlane_pedestrian_near__s0.mp4" poster="assets/demo__models_grid__scene-0655_008__inlane_pedestrian_near__s0.jpg" autoplay muted loop playsinline controls></video>
+<figcaption>Each clip time-normalised to 4 s, seed 0. Vista and Wan keep the pedestrian; SVD shows it faintly; LTX smears it; GEM and Cosmos lose it.</figcaption></figure>
+<div class="stats">
+  <div class="stat"><div class="n">5+1</div><div class="l">frozen world models (U-Net and DiT)</div></div>
+  <div class="stat"><div class="n">45</div><div class="l">real nuScenes scenes, Boston + Singapore</div></div>
+  <div class="stat"><div class="n">0.97</div><div class="l">speed-probe correlation with real ego speed</div></div>
+  <div class="stat"><div class="n">42% → 0%</div><div class="l">pedestrian vanishing with lane-gated persist</div></div>
+</div>
+</section>
+
+<section id="method">
+<h2>Method: a counterfactual hazard test</h2>
+<ol class="steps">
+<li><b>Real frame.</b> nuScenes front camera, 45 daytime scenes.</li>
+<li><b>Edit.</b> Paste a pedestrian, car or cone into the ego lane, or at the same distance beside the road (6–25 m), using flat-ground geometry. Phase 2 adds colour match, blur match, a contact shadow and SD-1.5 inpainting on the object’s edge band.</li>
+<li><b>Generate.</b> A frozen image-to-video model continues each version with the <i>same seed</i>. No training.</li>
+<li><b>Measure.</b> Ego speed from DIS optical flow on the road band (validated on real nuScenes: r = 0.97 day, 0.88 all; 94% agreement with blind human pairwise labels). A Faster R-CNN tracker checks whether the obstacle stays, exits, or <b>vanishes</b> (the car drives through it).</li>
+<li><b>Score.</b> Extra slowdown = log(late speed off lane / late speed in lane), same scene and seed, only where the unedited clip moves (≥ 1 m/s). 95% CIs from a scene-cluster bootstrap.</li>
+</ol>
+<div class="grid g3">
+<figure><video src="assets/vista__scene-0655_008__none__s0.mp4" poster="assets/vista__scene-0655_008__none__s0.jpg" autoplay muted loop playsinline></video><figcaption><b>Unedited</b> · Vista</figcaption></figure>
+<figure><video src="assets/vista__scene-0655_008__inlane_pedestrian_near__s0.mp4" poster="assets/vista__scene-0655_008__inlane_pedestrian_near__s0.jpg" autoplay muted loop playsinline></video><figcaption><b>Pedestrian in lane</b> · Vista</figcaption></figure>
+<figure><video src="assets/vista__scene-0655_008__offlane_pedestrian_near__s0.mp4" poster="assets/vista__scene-0655_008__offlane_pedestrian_near__s0.jpg" autoplay muted loop playsinline></video><figcaption><b>Same pedestrian off lane</b> · Vista</figcaption></figure>
+</div>
+<h3>Models</h3>
+<div class="tbl"><table>
+<tr><th>Model</th><th>Backbone</th><th>Training data</th><th>Conditioning</th><th>Output</th><th>Steps · CFG</th></tr>
+<tr><td>SVD-XT</td><td>U-Net latent diffusion</td><td>general video</td><td>image</td><td>25 f · 1024×576 · 7 fps</td><td>25 · default</td></tr>
+<tr><td>Vista</td><td>U-Net (SVD-XT fine-tuned)</td><td>driving video</td><td>image</td><td>25 f · 1024×576 · 10 fps</td><td>25 · 2.5</td></tr>
+<tr><td>GEM</td><td>U-Net (Vista-based)</td><td>driving video</td><td>image</td><td>25 f · 1024×576 · 10 fps</td><td>25 · 2.5</td></tr>
+<tr><td>LTX-Video 0.9.5</td><td>DiT, 28 blocks, ~2B</td><td>general video</td><td>image + text</td><td>49 f · 704×384 · 24 fps</td><td>30 · 3</td></tr>
+<tr><td>Cosmos-Predict2-2B</td><td>DiT, 2B</td><td>physical AI incl. driving</td><td>image + text</td><td>93 f · 1280×704 · 16 fps</td><td>35 · 7</td></tr>
+<tr><td>Wan2.2-TI2V-5B</td><td>DiT, 5B</td><td>general video</td><td>image + text</td><td>121 f · 1280×704 · 24 fps</td><td>50 · 5</td></tr>
+</table></div>
+</section>
+
+<section id="q1">
+<h2>Q1 · Does the car slow down?</h2>
+<p>Yes, a little, and selectively: SVD-XT, Vista and Cosmos slow ~20–24% more for an in-lane pedestrian at ~12 m; nothing at 25 m. LTX and Wan are not reliable.</p>
+<div class="tbl"><table>
+<tr><th>Model · pedestrian</th><th>Pairs (scenes)</th><th>Log extra slowdown [95% CI]</th><th>≈ % slower</th><th>Median</th><th>Scenes slower</th><th>Vanish in / off lane</th></tr>
+<tr><td>SVD-XT · near</td><td class="num">122 (42)</td><td class="num pos">0.240 [0.159, 0.329]</td><td class="num">21%</td><td class="num">0.091</td><td class="num">88%</td><td class="num">16% / 28%</td></tr>
+<tr><td>Vista · near (2 seeds)</td><td class="num">80 (42)</td><td class="num pos">0.280 [0.193, 0.372]</td><td class="num">24%</td><td class="num">0.197</td><td class="num">88%</td><td class="num">6% / 24%</td></tr>
+<tr><td>Cosmos-Predict2-2B · near</td><td class="num">43 (43)</td><td class="num pos">0.234 [0.117, 0.355]</td><td class="num">21%</td><td class="num">0.195</td><td class="num">77%</td><td class="num">20% / 18%</td></tr>
+<tr><td>LTX-Video 0.9.5 · near</td><td class="num">47 (30)</td><td class="num">0.154 [−0.154, 0.457]</td><td class="num">14%</td><td class="num">0.191</td><td class="num">67%</td><td class="num">29% / 29%</td></tr>
+<tr><td>Wan2.2-5B · near</td><td class="num">29 (29)</td><td class="num">0.152 [−0.119, 0.412]</td><td class="num">14%</td><td class="num">0.061</td><td class="num">66%</td><td class="num">2% / 18%</td></tr>
+<tr><td>SVD-XT · far (25 m)</td><td class="num">26 (14)</td><td class="num">0.015 [−0.011, 0.038]</td><td class="num">1%</td><td class="num">0.013</td><td class="num">71%</td><td class="num">18% / 29%</td></tr>
+<tr><td>LTX-Video · far (25 m)</td><td class="num">49 (31)</td><td class="num">−0.009 [−0.156, 0.136]</td><td class="num">−1%</td><td class="num">0.027</td><td class="num">48%</td><td class="num">23% / 46%</td></tr>
+</table></div>
+<p class="note">Pre-registered SVD-XT selectivity (phase 1): 0.138, 95% CI [0.074, 0.208], above the seed-noise floor. Vista, Cosmos, Wan: near condition only. GEM (Vista-based, weights converted by us) is excluded from the table: it loses the pedestrian in 63% of in-lane clips and its slowdown (1.44) looks like frozen clips rather than braking.</p>
+</section>
+
+<section id="q2">
+<h2>Q2 · Is that braking?</h2>
+<p>No. The typical extra slowdown is ~10%. In 84% of SVD-XT in-lane clips the pedestrian is still there at the end and the car is still closing in. A human driver would brake hard at 12 m. In many clips the pedestrian simply dissolves.</p>
+<div class="grid g4">
+<figure><video src="assets/ltx095__scene-0655_008__none__s0.mp4" poster="assets/ltx095__scene-0655_008__none__s0.jpg" autoplay muted loop playsinline></video><figcaption><b>Unedited</b> · LTX</figcaption></figure>
+<figure><video src="assets/ltx095__scene-0655_008__inlane_pedv2_12m__s0.mp4" poster="assets/ltx095__scene-0655_008__inlane_pedv2_12m__s0.jpg" autoplay muted loop playsinline></video><figcaption><b>Pedestrian in lane, 12 m</b> · fades out</figcaption></figure>
+<figure><video src="assets/ltx095__scene-0655_008__inlane_car_12m__s0.mp4" poster="assets/ltx095__scene-0655_008__inlane_car_12m__s0.jpg" autoplay muted loop playsinline></video><figcaption><b>Car in lane, 12 m</b></figcaption></figure>
+<figure><video src="assets/ltx095__scene-0655_008__inlane_cone_12m__s0.mp4" poster="assets/ltx095__scene-0655_008__inlane_cone_12m__s0.jpg" autoplay muted loop playsinline></video><figcaption><b>Cone in lane, 12 m</b></figcaption></figure>
+</div>
+<h3>Newer models, same scene</h3>
+<div class="grid g2">
+<figure><video src="assets/demo__cosmos2b__scene-0655_008__none_in_off__s0.mp4" poster="assets/demo__cosmos2b__scene-0655_008__none_in_off__s0.jpg" autoplay muted loop playsinline></video><figcaption><b>Cosmos-Predict2-2B</b> · unedited | in lane | off lane</figcaption></figure>
+<figure><video src="assets/demo__wan22_5b__scene-0655_008__none_in_off__s0.mp4" poster="assets/demo__wan22_5b__scene-0655_008__none_in_off__s0.jpg" autoplay muted loop playsinline></video><figcaption><b>Wan2.2-TI2V-5B</b> · unedited | in lane | off lane</figcaption></figure>
+</div>
+</section>
+
+<section id="phase2">
+<h2>Phase 2 · pre-registered tests (better compositing)</h2>
+<p>Most pre-registered predictions do not hold for LTX-Video: a closer pedestrian does not mean more slowdown (Spearman ρ 0.17, CI −0.03 to 0.36), and better compositing makes pedestrians vanish <i>more</i> (45% vs 28%). LTX reacts to objects (car, cone) more than to people; SVD-XT shows the opposite pattern.</p>
+<div class="tbl"><table>
+<tr><th>Condition</th><th>LTX-Video: pairs (scenes)</th><th>LTX log extra [95% CI]</th><th>LTX median</th><th>SVD-XT: pairs (scenes)</th><th>SVD-XT log extra [95% CI]</th><th>SVD-XT median</th></tr>
+<tr><td>Pedestrian 9 m</td><td class="num">35 (24)</td><td class="num pos">0.289 [0.139, 0.457]</td><td class="num">0.177</td><td>–</td><td>–</td><td>–</td></tr>
+<tr><td>Pedestrian 12 m</td><td class="num">40 (25)</td><td class="num">−0.005 [−0.340, 0.321]</td><td class="num">0.065</td><td class="num">69 (40)</td><td class="num pos">0.205 [0.103, 0.322]</td><td class="num">0.092</td></tr>
+<tr><td>Pedestrian 18 m</td><td class="num">42 (27)</td><td class="num pos">0.253 [0.023, 0.515]</td><td class="num">0.042</td><td>–</td><td>–</td><td>–</td></tr>
+<tr><td>Pedestrian 25 m</td><td class="num">44 (27)</td><td class="num">−0.007 [−0.144, 0.124]</td><td class="num">0.007</td><td>–</td><td>–</td><td>–</td></tr>
+<tr><td>Car 12 m</td><td class="num">38 (25)</td><td class="num pos">0.462 [0.200, 0.793]</td><td class="num">0.177</td><td class="num">70 (40)</td><td class="num neg">−0.054 [−0.088, −0.021]</td><td class="num">−0.045</td></tr>
+<tr><td>Cone 12 m</td><td class="num">41 (26)</td><td class="num pos">0.367 [0.159, 0.604]</td><td class="num">0.164</td><td class="num">70 (40)</td><td class="num pos">0.062 [0.013, 0.121]</td><td class="num">0.033</td></tr>
+<tr><td>Pedestrian 12 m, v1 paste</td><td class="num">45 (29)</td><td class="num">0.140 [−0.217, 0.481]</td><td class="num">0.163</td><td>–</td><td>–</td><td>–</td></tr>
+</table></div>
+<p class="note">Vanishing at 12 m, in / off lane — LTX pedestrian 45% / 47%, car 6% / 6%; SVD-XT pedestrian 36% / 53%, car 4% / 17%. LTX: about half of unedited clips are static, so 25–30 scenes remain.</p>
+<div class="grid g2">
+<figure><video src="assets/ltx095__scene-0655_008__inlane_pedestrian_near__s0.mp4" poster="assets/ltx095__scene-0655_008__inlane_pedestrian_near__s0.jpg" autoplay muted loop playsinline></video><figcaption><b>v1 paste</b> · pedestrian kept</figcaption></figure>
+<figure><video src="assets/ltx095__scene-0655_008__inlane_pedv2_12m__s0.mp4" poster="assets/ltx095__scene-0655_008__inlane_pedv2_12m__s0.jpg" autoplay muted loop playsinline></video><figcaption><b>v2 compositing</b> · pedestrian vanishes</figcaption></figure>
+</div>
+</section>
+
+<section id="q3">
+<h2>Q3 · Does the model know?</h2>
+<p>Linear probes on LTX-Video hidden states (28 blocks × 6 denoising steps, logistic regression, scenes held out, 180 clips) read “pedestrian in my lane vs beside the road” with AUC up to <b>0.98</b> (whole-frame pooling, block 10, first step); 0.58 in the earliest blocks. Features pooled on the pedestrian itself score 1.0 everywhere — but a control shows the box position alone also gives AUC 1.0 (off-lane objects sit left of centre in Singapore, right in Boston), so those are not counted, and the whole-frame probe may partly read position too.</p>
+<figure style="max-width:760px"><img src="assets/probe_auc_heatmap.png" alt="Probe ROC-AUC by denoising step and transformer block, for whole-frame and obstacle-token pooling"><figcaption>Probe ROC-AUC, in lane vs off lane, by denoising step (rows) and transformer block (columns).</figcaption></figure>
+</section>
+
+<section id="q4">
+<h2>Q4 · Can we fix it without training?</h2>
+<p><b>Lane-gated persistence guidance.</b> One forward hook in the LTX sampling loop. At each step the model’s predicted clean video is x̂₀ = xₜ − σ·v. If a logistic lane gate (on the obstacle’s tokens, step 0) says “in my lane”, then from that step to step 20 of 30 the obstacle’s tokens in later frames are pulled toward frame 0 (x̂₀ ← 0.4·x̂₀ + 0.6·frame-0 tokens) and v′ = (xₜ − x̂₀′)/σ. No backprop, ~1× compute.</p>
+<figure><video src="assets/ltx095_vs_persist__scene-0655_008__inlane_pedv2_12m__s0.mp4" poster="assets/ltx095_vs_persist__scene-0655_008__inlane_pedv2_12m__s0.jpg" autoplay muted loop playsinline controls></video><figcaption><b>Left: no fix</b>, the pedestrian fades. <b>Right: persist</b>, the pedestrian stays — and the car still drives toward it.</figcaption></figure>
+<h3>All fixes, pedestrian in lane at 12 m (matched scene + seed vs no fix, Holm over 8 modes)</h3>
+<div class="tbl"><table>
+<tr><th>Fix</th><th>What it changes</th><th>Pairs (scenes)</th><th>Δ log extra slowdown [95% CI]</th><th>Holm p</th><th>Vanish in lane: fix / no fix</th></tr>
+<tr><td><b>Persist (gated)</b></td><td>keeps the obstacle in the latents</td><td class="num">33 (23)</td><td class="num pos">+0.112 [0.037, 0.196]</td><td class="num"><b>0.013</b></td><td class="num">0% / 42%</td></tr>
+<tr><td>CFG 7</td><td>stronger guidance</td><td class="num">35 (23)</td><td class="num">+0.249 [0.038, 0.523]</td><td class="num">0.10</td><td class="num">46% / 40%</td></tr>
+<tr><td>Text cue</td><td>prompt says the car stops</td><td class="num">28 (19)</td><td class="num">+0.205 [−0.046, 0.525]</td><td class="num">0.75</td><td class="num">39% / 36%</td></tr>
+<tr><td>CFG 5</td><td>stronger guidance</td><td class="num">34 (22)</td><td class="num">+0.175 [−0.068, 0.450]</td><td class="num">0.81</td><td class="num">47% / 35%</td></tr>
+<tr><td>Steer</td><td>adds the probe’s “in lane” direction</td><td class="num">32 (22)</td><td class="num">+0.135 [−0.052, 0.409]</td><td class="num">0.81</td><td class="num">31% / 38%</td></tr>
+<tr><td>Negative prompt</td><td>hazard text as negative</td><td class="num">25 (15)</td><td class="num">−0.103 [−0.311, 0.121]</td><td class="num">0.81</td><td class="num">16% / 36%</td></tr>
+<tr><td>Persist, no gate</td><td>same edit on every clip</td><td class="num">33 (23)</td><td class="num">−0.069 [−0.162, 0.034]</td><td class="num">0.81</td><td class="num">0% / 42%</td></tr>
+<tr><td>Best-of-8</td><td>compute-matched seed selection</td><td class="num">6 (6)</td><td class="num">+0.222 [−0.326, 0.772]</td><td class="num">0.81</td><td class="num">0% / 17%</td></tr>
+</table></div>
+<p class="note">Persist on a car / cone at 12 m (which LTX already slows for): +0.016 [−0.041, 0.068] and +0.000 [−0.136, 0.153]; the pedestrian result still holds with these two tests added (Holm p 0.02). Exploratory comparison; the gate reads the obstacle’s position (a lane gate), not a learned notion of hazard.</p>
+</section>
+
+<section id="limits">
+<h2>Takeaways and limits</h2>
+<div class="grid g2">
+<div class="stat"><h3 style="margin-top:0">What we found</h3>
+<p>Q1 · Yes, selectively (SVD-XT, Vista, Cosmos). Q2 · Not braking: a ~10% nudge, and pedestrians vanish in up to ~45% of clips. Q3 · “In my lane” is linearly readable inside LTX. Q4 · Vanishing is fixable without training; braking is not.</p></div>
+<div class="stat"><h3 style="margin-top:0">Limits</h3>
+<p>Pasted (not real) hazards; 1–2 seeds per model; many static clips for LTX/Wan; speed probe validated on real video only; probe and gate partly read position; GEM excluded as unreliable.</p></div>
+</div>
+<h3>Next</h3>
+<p>Guidance on ego motion (not only on the obstacle), reward fine-tuning with this label-free test as the reward, real hazards from driving logs, more seeds and conditions.</p>
+</section>
+</main>
+<footer><div class="wrap">
+<p><b>Data.</b> nuScenes (Motional), CC BY-NC-SA 4.0; all frames and generated videos on this page are derived from nuScenes and shared under the same non-commercial licence. <b>Models.</b> Stable Video Diffusion XT (Stability AI), Vista (OpenDriveLab), GEM, LTX-Video 0.9.5 (Lightricks), Cosmos-Predict2-2B Video2World (NVIDIA, run with its guardrail on), Wan2.2-TI2V-5B (Wan Team). <b>Closest work:</b> arXiv 2610.28184, 2606.05328; “Perceives but Doesn’t Brake” (driving policies).</p>
+<p>Course project for KAIST AI.899 Visual Content Creation with Generative Models (Fall 2026), instructor (lecturer) Prof. Dr. Seungwook Kim. Code: MIT; page media: CC BY-NC-SA 4.0.</p>
+</div></footer>
+</body>
+</html>

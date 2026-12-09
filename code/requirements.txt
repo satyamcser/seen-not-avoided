@@ -1,0 +1,13 @@
+# generation box (Linux + CUDA); install torch first from pytorch.org for your CUDA version
+diffusers>=0.32
+transformers
+accelerate
+sentencepiece
+imageio
+imageio-ffmpeg
+opencv-python-headless
+numpy
+matplotlib
+scikit-learn
+nuscenes-devkit
+safetensors

@@ -1,0 +1,12 @@
+Media and page licence
+======================
+
+2. Project page media and text (index.html, assets/): Creative Commons
+   Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0),
+   https://creativecommons.org/licenses/by-nc-sa/4.0/
+   All frames and videos are derived from nuScenes (Motional), which is
+   licensed CC BY-NC-SA 4.0, so derived media keep that licence.
+
+3. Third-party model weights are not included; each model is under its own
+   licence (Stable Video Diffusion, Vista, GEM, LTX-Video, Cosmos-Predict2,
+   Wan2.2).
