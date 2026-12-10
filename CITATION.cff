@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "Seen but Not Avoided: A Counterfactual Hazard Test for Video World Models"
+authors:
+  - family-names: Mishra
+    given-names: Satyam
+    affiliation: KAIST
+year: 2026
+license: MIT
+url: "https://satyamcser.github.io/seen-not-avoided/"
+repository-code: "https://github.com/satyamcser/seen-not-avoided"
