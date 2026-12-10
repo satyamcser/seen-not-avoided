@@ -1,11 +1,11 @@
 # Seen but Not Avoided: A Counterfactual Hazard Test for Video World Models
 
-**Satyam Mishra** · KAIST
+**Satyam Mishra** · KAIST  
 Course project for **AI.899 Visual Content Creation with Generative Models** (Fall 2026), instructor (lecturer) **Prof. Dr. Seungwook Kim**.
 
-🔗 **Project page:** https://satyamcser.github.io/seen-not-avoided/
-💻 **Code:** [`code/`](code/) (see [`code/README.md`](code/README.md))
-🎤 **Final talk slides:** [PDF](slides/AI899_final_talk_Satyam_Mishra.pdf) · [PPTX with videos](slides/AI899_final_talk_Satyam_Mishra.pptx)
+- 🔗 **Project page:** https://satyamcser.github.io/seen-not-avoided/
+- 💻 **Code:** [`code/`](code/) (see [`code/README.md`](code/README.md))
+- 🎤 **Final talk slides:** [PDF](slides/AI899_final_talk_Satyam_Mishra.pdf) · [PPTX with videos](slides/AI899_final_talk_Satyam_Mishra.pptx)
 
 ## Summary
 Video world models are increasingly used as driving simulators, yet they are judged on visual realism rather than on whether the simulated car reacts to hazards. We introduce a **counterfactual hazard test**: from a real nuScenes frame we create two edits that differ only in where an obstacle stands (in the ego lane or beside the road, same distance), continue both with a frozen image-to-video model under the same seed, and read out ego speed with a flow-based probe validated against real speed (r = 0.97).
